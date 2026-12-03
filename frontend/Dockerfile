@@ -1,10 +1,13 @@
 FROM node:22-alpine
 
+ENV NODE_ENV=production
+
 WORKDIR /app
 
-COPY package.json ./
-COPY server.mjs ./
-COPY public ./public
+COPY --chown=node:node package.json server.mjs ./
+COPY --chown=node:node public ./public
+
+USER node
 
 EXPOSE 3000
 

@@ -26,13 +26,19 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
 };
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "same-origin",
+};
+
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
   });
   res.end(body);
 }
@@ -120,7 +126,7 @@ async function serveStatic(req, res, pathname) {
       "Content-Type": contentType,
       "Content-Length": data.length,
       "Cache-Control": cacheControl,
-      "X-Content-Type-Options": "nosniff",
+      ...SECURITY_HEADERS,
     });
 
     if (req.method === "HEAD") {
@@ -142,6 +148,7 @@ async function proxyToBackend(res, targetUrl, options) {
   try {
     upstreamResponse = await fetch(targetUrl, {
       ...options,
+      redirect: "manual",
       signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
   } catch (err) {
@@ -166,7 +173,7 @@ async function proxyToBackend(res, targetUrl, options) {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(rawText),
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
   });
   res.end(rawText);
 }
@@ -175,7 +182,7 @@ export function createAppServer({
   djangoUrl = process.env.DJANGO_URL || "http://backend:8000",
   bookingApiKey = process.env.BOOKING_API_KEY || "",
 } = {}) {
-  const normalizedBaseUrl = djangoUrl.replace(/\/+$/, "");
+  const normalizedBaseUrl = djangoUrl.trim().replace(/\/+$/, "");
 
   const server = http.createServer(async (req, res) => {
     let urlObj;
@@ -285,4 +292,10 @@ if (isMainModule) {
   server.listen(port, host, () => {
     console.log(`Saffron & Sage frontend listening on http://${host}:${port}`);
   });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
 }

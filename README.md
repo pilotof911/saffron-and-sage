@@ -1,8 +1,6 @@
 # Saffron & Sage — Restaurant Table Booking System
 
-**Saffron & Sage** is a full-stack restaurant table reservation web application built with HTML5, CSS3, Vanilla JavaScript, a native Node.js HTTP server, Django 5.2, and MySQL 8.4, orchestrated locally with Docker Compose.
-
-> **Important Note:** The Docker Compose configuration in this repository is intended for **local development and academic demonstration**. Before deploying publicly, configure production WSGI serving (such as Gunicorn behind HTTPS/TLS), set `DJANGO_DEBUG=False`, configure production `DJANGO_ALLOWED_HOSTS`, and use strong unique secrets.
+**Saffron & Sage** is a full-stack restaurant table reservation web application built with HTML5, CSS3, Vanilla JavaScript, a native Node.js HTTP server, Django 5.2 (served via Gunicorn + WhiteNoise in production), and MySQL 8.4, orchestrated locally with Docker Compose.
 
 ---
 
@@ -19,7 +17,7 @@
   - Table 6: 8 guests
 - **Double-Booking Prevention:** Protected at both the application layer (database transactions, row-level locking, and savepoint retries) and the database layer via a MySQL `UniqueConstraint` on `(date, time, table_number)`.
 - **Server-Side API Security:** The Node.js server proxies `/api/availability` and `/api/reservations` to Django and attaches the `X-Booking-Key` header server-side so `BOOKING_API_KEY` is never exposed to browser JavaScript.
-- **Staff Administration:** Built-in Django Admin interface where staff can inspect reservations, search by customer name/email/UUID reference, filter by date/time/table, and delete bookings to release tables.
+- **Staff Administration:** Built-in Django Admin interface (with WhiteNoise serving static assets even when `DJANGO_DEBUG=False`) where staff can inspect reservations, search by customer name/email/UUID reference, filter by date/time/table, and delete bookings to release tables.
 
 ---
 
@@ -42,6 +40,7 @@
 │   │   ├── tests.py
 │   │   ├── urls.py
 │   │   └── views.py
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── manage.py
 │   ├── requirements.txt
@@ -57,6 +56,7 @@
 │   │   └── styles.css
 │   ├── tests/
 │   │   └── server.test.mjs
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── package.json
 │   └── server.mjs
@@ -68,135 +68,131 @@
 
 ---
 
-## 1. Prerequisites
+## Environment Variables Reference
 
-Before running this project locally, make sure you have:
+Copy `.env.example` to `.env` for local Docker use, or set these variables in your hosting platform's environment settings for production. **Never commit `.env` or real secrets to Git.**
 
-- **Git** (to clone or manage the repository)
-- **Docker** and **Docker Compose** (included together in Docker Desktop on Windows and macOS, or via Docker Engine + Compose plugin on Linux)
-- A modern web browser (Chrome, Edge, Firefox, or Safari)
-
-You do **not** need to install Python, Django, Node.js, or MySQL directly on your computer if you run the project with Docker Compose.
+| Variable | Required | Local Default | Production Value / Purpose |
+|---|---|---|---|
+| `MYSQL_DATABASE` | Yes | `saffron_sage` | Name of the MySQL 8.4 database. |
+| `MYSQL_USER` | Yes | `saffron_user` | MySQL application user. |
+| `MYSQL_PASSWORD` | Yes | `change_me_...` | Strong password for `MYSQL_USER`. |
+| `MYSQL_ROOT_PASSWORD` | Local Docker | `change_me_...` | Root password used only by the local Docker MySQL container. |
+| `MYSQL_HOST` | Yes | `db` | Hostname of your MySQL server (managed DB host in production). |
+| `MYSQL_PORT` | Yes | `3306` | MySQL TCP port. |
+| `MYSQL_CONN_MAX_AGE` | Optional | `60` | Persistent MySQL connection lifetime in seconds. |
+| `MYSQL_SSL_CA` | Optional | *(empty)* | Path to CA certificate file if managed MySQL requires TLS/SSL. |
+| `DJANGO_SECRET_KEY` | Yes | `change_me_...` | Long random 50+ character secret. Required by Django when `DJANGO_DEBUG=False`. |
+| `DJANGO_DEBUG` | Yes | `True` | Set `True` locally; **must be `False` in production**. |
+| `DJANGO_ALLOWED_HOSTS` | Yes | `localhost,127.0.0.1,backend` | Comma-separated domain/hostnames serving Django (e.g., `api.yourdomain.com,backend`). |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Prod HTTPS | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated origins with scheme for Django Admin CSRF checks (e.g., `https://api.yourdomain.com`). |
+| `DJANGO_SECURE_HTTPS` | Prod HTTPS | `False` | Set `True` in production behind HTTPS to enforce secure cookies and HSTS. |
+| `DJANGO_SECURE_SSL_REDIRECT` | Optional | `False` | Set `True` only if your host does not redirect HTTP to HTTPS at the edge (`/health` is exempt). |
+| `DJANGO_SECURE_HSTS_SECONDS` | Optional | `31536000` | HSTS max-age in seconds when `DJANGO_SECURE_HTTPS=True`. |
+| `DJANGO_USE_X_FORWARDED_HOST` | Optional | `False` (local) / `True` (prod) | Trusts `X-Forwarded-Host` from a reverse proxy when `True`. |
+| `BOOKING_API_KEY` | Yes | `change_me_...` | Shared secret sent by Node.js in `X-Booking-Key` and verified by Django. |
+| `DJANGO_URL` | Yes | `http://backend:8000` | Base URL where Node.js reaches Django (e.g., `https://api.yourdomain.com` or private service URL). |
+| `PORT` | Yes | `3000` | Port the Node.js server listens on (`0.0.0.0:$PORT`). Usually assigned automatically by hosting platforms. |
+| `BACKEND_PORT` | Local Docker | `8000` | Port Gunicorn binds inside `compose.yaml` so it does not collide with `PORT=3000`. |
+| `GUNICORN_WORKERS` | Optional | `2` | Gunicorn worker processes in `backend/Dockerfile`. |
+| `GUNICORN_THREADS` | Optional | `4` | Gunicorn threads per worker in `backend/Dockerfile`. |
 
 ---
 
-## 2. How to Install Docker
+## Local Development Guide (Docker Compose)
 
-- **Windows / macOS:** Download and install **Docker Desktop** from <https://www.docker.com/products/docker-desktop/>. After installation, open Docker Desktop and wait until the status bar shows **Engine running**.
-- **Linux (Ubuntu/Debian):** Follow the official Docker Engine installation guide at <https://docs.docker.com/engine/install/>, which includes the `docker compose` plugin.
+### 1. Prerequisites
+- **Git**
+- **Docker** and **Docker Compose** (via [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows/macOS, or Docker Engine + Compose plugin on Linux)
 
-Verify Docker is working in your terminal:
+Verify Docker is running:
 
 ```bash
 docker --version
 docker compose version
 ```
 
----
-
-## 3. Configure Environment Variables (`.env`)
-
-Copy the example environment file to `.env`:
+### 2. Configure `.env`
 
 ```bash
 cp .env.example .env
 ```
 
-*(On Windows PowerShell, you can also run `Copy-Item .env.example .env`.)*
+*(On Windows PowerShell: `Copy-Item .env.example .env`.)*  
+Open `.env` and replace placeholder passwords/keys with local values. Keep `DJANGO_DEBUG=True` and `DJANGO_SECURE_HTTPS=False` for local HTTP access.
 
-Open `.env` in a text editor and replace the placeholder passwords and secret keys with your own values:
-
-- `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`: Database credentials used by MySQL 8.4 and Django.
-- `DJANGO_SECRET_KEY`: A long random secret string for Django cryptographic signing.
-- `DJANGO_DEBUG`: Keep `True` for local development.
-- `DJANGO_ALLOWED_HOSTS`: Comma-separated hostnames (keep `localhost,127.0.0.1,backend` for local Docker).
-- `BOOKING_API_KEY`: A secret shared between the Node.js server and Django backend (`X-Booking-Key`).
-- `DJANGO_URL`: Internal Docker URL for Django (`http://backend:8000`).
-- `PORT`: Port for the Node.js frontend server (`3000`).
-
-> **Security reminder:** Never commit `.env` to Git. It is already excluded in `.gitignore`.
-
----
-
-## 4. Start the Application
-
-From the project root directory (where `compose.yaml` is located), build and start all containers in the background:
+### 3. Start the Stack
 
 ```bash
 docker compose up --build -d
 ```
 
-Docker Compose will:
-1. Start the **MySQL 8.4** container (`db`) and wait until it is healthy.
-2. Build and start the **Django** backend (`backend`), automatically applying database migrations (`python manage.py migrate`).
-3. Build and start the **Node.js** frontend server (`frontend`).
+This starts:
+- `db`: MySQL 8.4 (internal network only, not exposed to host ports) with persistent `mysql_data` volume
+- `backend`: Django 5.2 + Gunicorn + WhiteNoise bound locally to `127.0.0.1:8000`
+- `frontend`: Node.js HTTP server bound to `3000`
 
-Check running containers:
+### 4. Access Website & Django Admin
 
-```bash
-docker compose ps
-```
-
----
-
-## 5. Access the Website
-
-Open your browser and visit:
-
-- **Saffron & Sage Website:** <http://localhost:3000>
-
-From here you can choose a date (today through 90 days ahead in IST), pick a party size (1–8 guests), check available seating slots, enter customer details, and receive a unique UUID reservation reference.
-
----
-
-## 6. Access Django Admin
-
-Restaurant staff can manage reservations through the Django administration portal at:
-
+- **Website:** <http://localhost:3000>
 - **Django Admin:** <http://localhost:8000/admin/>
 
-Inside Django Admin under **Saffron & Sage Reservations → Reservations**, staff can:
-- View all reservations with allocated table numbers and guest counts
-- Search by customer name, email address, or reservation UUID reference
-- Filter by reservation date, time slot, and table number
-- Delete reservations to release a table immediately
-
----
-
-## 7. Create an Administrator Account
-
-Before logging into Django Admin for the first time, create a superuser account:
+Create an administrator account (first time only):
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
 
-Follow the prompts to enter a username, email address, and password, then sign in at <http://localhost:8000/admin/>.
-
----
-
-## 8. Stop the Application
-
-To stop and remove the running containers while **keeping** your saved database reservations:
+### 5. Stop & Database Persistence
 
 ```bash
 docker compose down
 ```
 
+MySQL data is stored in the named `mysql_data` Docker volume, so `docker compose down` preserves all reservations and admin accounts. Only `docker compose down -v` deletes the volume.
+
 ---
 
-## 9. How Database Persistence Works
+## Production Deployment Guide
 
-MySQL stores all tables and reservation records inside a named Docker volume (`mysql_data`), mounted at `/var/lib/mysql` inside the `db` container.
+The repository is structured as two stateless application containers (`frontend` and `backend`) backed by a managed **MySQL 8.4** database:
 
-- Running `docker compose down` stops the containers **without** deleting `mysql_data`, so all reservations and admin users remain intact when you start the project again.
-- Only running `docker compose down -v` removes the named volume and wipes the database clean.
+1. **Provision a Managed MySQL 8.4 Database**
+   - Create a database (e.g., `saffron_sage`) and a dedicated non-root user.
+   - Ensure the database is **not publicly accessible** from the open internet (restrict to your backend service's private network/VPC or firewall allowlist, and enable TLS via `MYSQL_SSL_CA` if required).
+2. **Deploy the Backend Service (`backend/Dockerfile`)**
+   - Build from the `backend/` context.
+   - Set environment variables:
+     - `DJANGO_DEBUG=False`
+     - `DJANGO_SECRET_KEY=<50+ character random string>`
+     - `DJANGO_ALLOWED_HOSTS=<your-backend-domain>,<internal-host>`
+     - `DJANGO_CSRF_TRUSTED_ORIGINS=https://<your-backend-domain>`
+     - `DJANGO_SECURE_HTTPS=True`
+     - `DJANGO_USE_X_FORWARDED_HOST=True`
+     - `BOOKING_API_KEY=<strong random secret>`
+     - `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_HOST`, `MYSQL_PORT` (and `MYSQL_SSL_CA` if applicable)
+   - On startup, the container automatically runs `python manage.py migrate --noinput` and starts Gunicorn (`0.0.0.0:$PORT`, or `$BACKEND_PORT`).
+   - WhiteNoise serves Django Admin static files directly from `/app/staticfiles`.
+   - Health check endpoint: `GET /health` (returns HTTP `200`).
+   - Run `python manage.py createsuperuser` once via your host's console/exec shell to create your staff admin login.
+3. **Deploy the Frontend Service (`frontend/Dockerfile`)**
+   - Build from the `frontend/` context.
+   - Set environment variables:
+     - `DJANGO_URL=https://<your-backend-domain>` (or your platform's private internal URL to the backend)
+     - `BOOKING_API_KEY=<exact same secret as backend>`
+     - `PORT` (automatically provided by platforms such as Render, Railway, Fly.io, or Cloud Run; defaults to `3000`)
+   - Health check endpoint: `GET /health` (returns HTTP `200`).
+4. **Verify Production Security Checklist**
+   - Confirm `DJANGO_DEBUG=False`
+   - Confirm HTTPS is active on both public domains (`frontend` and `backend` Admin)
+   - Confirm `BOOKING_API_KEY` is never placed in client-side files
+   - Confirm MySQL is not publicly reachable without authentication/firewall rules
 
 ---
 
 ## Running Automated Tests
 
-With containers running:
+With Docker Compose running:
 
 ```bash
 # One-time grant so Django can create its temporary test_* database in MySQL
@@ -204,6 +200,9 @@ docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "GRANT AL
 
 # Run Django backend & MySQL reservation/concurrency/admin tests
 docker compose exec backend python manage.py test
+
+# Run Django production deployment checks
+docker compose exec -e DJANGO_DEBUG=False -e DJANGO_SECURE_HTTPS=True backend python manage.py check --deploy
 
 # Run Node.js native HTTP server tests (from the frontend/ folder)
 cd frontend && npm test
