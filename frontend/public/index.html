@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saffron &amp; Sage — Seasonal Dining &amp; Table Reservations</title>
+  <meta name="description" content="Reserve your table at Saffron & Sage. Seasonal cooking and good company, open daily for lunch and dinner in India Standard Time.">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#reserve">Skip to table reservations</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-wordmark" href="#top">SAFFRON &amp; SAGE</a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="#hours">Hours</a>
+        <a class="nav-link nav-cta" href="#reserve">Book a table</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-heading">
+      <img
+        class="hero-image"
+        src="/images/hero-dining.jpg"
+        alt="Warm candlelit dining room at Saffron and Sage with timber tables and brass accents"
+        width="1920"
+        height="1280"
+        decoding="async"
+      >
+      <div class="hero-overlay" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <p class="hero-eyebrow">SAFFRON &amp; SAGE</p>
+        <h1 id="hero-heading" class="hero-title">A table for you.</h1>
+        <p class="hero-intro">
+          Seasonal cooking and good company. Come spend an evening with us.
+        </p>
+        <p class="hero-caption">
+          Lunch &amp; Dinner Daily · 90-Minute Seatings · India Standard Time
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-highlight" href="#reserve">Reserve a table</a>
+          <a class="btn btn-outline-light" href="#hours">Service hours</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="reserve" class="reservation-section" aria-labelledby="reserve-heading">
+      <div class="container reservation-layout">
+        <div class="section-intro">
+          <p class="section-eyebrow">Reservations</p>
+          <h2 id="reserve-heading" class="section-title">Book your table</h2>
+          <p class="section-subtitle">
+            Choose your preferred date and party size to view live seating times. Reservations open up to 90 days in advance for parties of 1 to 8 guests.
+          </p>
+          <dl class="dining-notes">
+            <div>
+              <dt>Seating duration</dt>
+              <dd>90 minutes per reservation</dd>
+            </div>
+            <div>
+              <dt>Time zone</dt>
+              <dd>India Standard Time (IST)</dd>
+            </div>
+            <div>
+              <dt>Larger parties</dt>
+              <dd>Intimate tables for 1 to 8 guests</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="booking-card">
+          <form id="availability-form" class="search-form" novalidate>
+            <div class="search-grid">
+              <div class="field-group">
+                <label class="field-label" for="booking-date">Date</label>
+                <input
+                  id="booking-date"
+                  name="date"
+                  type="date"
+                  class="field-control"
+                  required
+                >
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="booking-guests">Party size</label>
+                <select
+                  id="booking-guests"
+                  name="guests"
+                  class="field-control"
+                  required
+                >
+                  <option value="1">1 guest</option>
+                  <option value="2" selected>2 guests</option>
+                  <option value="3">3 guests</option>
+                  <option value="4">4 guests</option>
+                  <option value="5">5 guests</option>
+                  <option value="6">6 guests</option>
+                  <option value="7">7 guests</option>
+                  <option value="8">8 guests</option>
+                </select>
+              </div>
+
+              <div class="search-action">
+                <button id="find-table-btn" type="submit" class="btn btn-primary btn-full">
+                  Find a table
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div
+            id="availability-feedback"
+            class="feedback-banner"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <div id="slots-panel" class="slots-panel" hidden>
+            <div class="panel-header">
+              <h3 class="panel-title">Available times</h3>
+              <p id="slots-meta" class="panel-meta"></p>
+            </div>
+            <div
+              id="slots-container"
+              class="slots-groups"
+              role="group"
+              aria-label="Available seating times"
+            ></div>
+          </div>
+
+          <form id="details-form" class="details-form" novalidate hidden>
+            <div class="panel-header">
+              <h3 class="panel-title">Your details</h3>
+              <p id="selected-slot-summary" class="selected-pill"></p>
+            </div>
+
+            <div class="details-grid">
+              <div class="field-group">
+                <label class="field-label" for="guest-name">
+                  Full name <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="guest-name"
+                  name="name"
+                  type="text"
+                  class="field-control"
+                  maxlength="100"
+                  autocomplete="name"
+                  placeholder="e.g., Ananya Sharma"
+                  required
+                >
+                <p id="error-name" class="field-error" role="alert" hidden></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="guest-email">
+                  Email address <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="guest-email"
+                  name="email"
+                  type="email"
+                  class="field-control"
+                  maxlength="254"
+                  autocomplete="email"
+                  placeholder="ananya@example.com"
+                  required
+                >
+                <p id="error-email" class="field-error" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="label-row">
+                <label class="field-label" for="guest-notes">Special requests (optional)</label>
+                <span id="notes-counter" class="char-counter">0 / 500</span>
+              </div>
+              <textarea
+                id="guest-notes"
+                name="notes"
+                class="field-control field-textarea"
+                rows="3"
+                maxlength="500"
+                placeholder="Dietary preferences, allergies, or seating notes"
+              ></textarea>
+              <p id="error-notes" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div
+              id="booking-error-banner"
+              class="feedback-banner feedback-error"
+              role="alert"
+              hidden
+            ></div>
+
+            <div class="details-actions">
+              <button id="confirm-booking-btn" type="submit" class="btn btn-primary">
+                Confirm reservation
+              </button>
+            </div>
+          </form>
+
+          <section
+            id="confirmation-panel"
+            class="confirmation-panel"
+            aria-labelledby="confirmation-heading"
+            aria-live="polite"
+            hidden
+          >
+            <div class="confirmation-badge">Confirmed</div>
+            <h3 id="confirmation-heading" class="confirmation-title">
+              We look forward to welcoming you.
+            </h3>
+            <p class="confirmation-copy">
+              Your table at Saffron &amp; Sage is reserved. Please keep your reservation reference for arrival.
+            </p>
+
+            <div class="reference-box">
+              <span class="reference-label">Reservation reference</span>
+              <div class="reference-row">
+                <code id="confirm-reference" class="reference-code"></code>
+                <button id="copy-ref-btn" type="button" class="btn btn-secondary btn-sm">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <dl class="confirmation-summary">
+              <div>
+                <dt>Date</dt>
+                <dd id="confirm-date"></dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd id="confirm-time"></dd>
+              </div>
+              <div>
+                <dt>Guests</dt>
+                <dd id="confirm-guests"></dd>
+              </div>
+              <div>
+                <dt>Allocated table</dt>
+                <dd id="confirm-table"></dd>
+              </div>
+              <div>
+                <dt>Guest name</dt>
+                <dd id="confirm-name"></dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd id="confirm-email"></dd>
+              </div>
+              <div id="confirm-notes-row" class="full-span" hidden>
+                <dt>Special requests</dt>
+                <dd id="confirm-notes"></dd>
+              </div>
+            </dl>
+
+            <div class="confirmation-actions">
+              <button id="new-booking-btn" type="button" class="btn btn-secondary">
+                Book another table
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="hours" class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <p class="brand-wordmark footer-wordmark">SAFFRON &amp; SAGE</p>
+        <p class="footer-tagline">
+          Seasonal cooking and good company. Intimate tables crafted around warm hospitality and thoughtful ingredients.
+        </p>
+      </div>
+
+      <div class="footer-hours">
+        <h2 class="footer-heading">Opening Hours</h2>
+        <dl class="hours-list">
+          <div>
+            <dt>Lunch service</dt>
+            <dd>Daily · 12:00 PM, 1:30 PM, 3:00 PM</dd>
+          </div>
+          <div>
+            <dt>Dinner service</dt>
+            <dd>Daily · 5:30 PM, 7:00 PM, 8:30 PM</dd>
+          </div>
+          <div>
+            <dt>Seating window</dt>
+            <dd>90 minutes per reservation</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="footer-timezone">
+        <h2 class="footer-heading">Time Zone &amp; Policy</h2>
+        <p class="footer-note">
+          All service times and reservation cut-offs operate in <strong>India Standard Time (IST · Asia/Kolkata)</strong>.
+        </p>
+        <p class="footer-note">
+          Reservations are accepted online up to 90 days in advance.
+        </p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; Saffron &amp; Sage. Table reservations in India Standard Time.</p>
+    </div>
+  </footer>
+
+  <script src="/booking.js" defer></script>
+</body>
+</html>
